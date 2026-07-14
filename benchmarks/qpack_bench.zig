@@ -12,12 +12,37 @@
 //!   zig build bench-qpack          (ReleaseFast, recommended)
 
 const std = @import("std");
+const builtin = @import("builtin");
 const qpack = @import("zquic").http3.qpack;
 
 // ── Benchmark harness ────────────────────────────────────────────────────────
 
 const WARMUP = 100_000;
 const ITERS = 1_000_000;
+
+const Timer = struct {
+    start: i128,
+
+    fn begin() Timer {
+        var ts: std.posix.timespec = undefined;
+        _ = std.posix.system.clock_gettime(.MONOTONIC, &ts);
+        return .{ .start = tsToNano(ts) };
+    }
+
+    fn read(timer: Timer) i128 {
+        var ts: std.posix.timespec = undefined;
+        _ = std.posix.system.clock_gettime(.MONOTONIC, &ts);
+        return tsToNano(ts) - timer.start;
+    }
+
+    fn tsToNano(ts: std.posix.timespec) i128 {
+        if (comptime builtin.os.tag == .linux) {
+            return @as(i128, @intCast(ts.tv_sec)) * std.time.ns_per_s + @as(i128, @intCast(ts.tv_nsec));
+        } else {
+            return @as(i128, @intCast(ts.sec)) * std.time.ns_per_s + @as(i128, @intCast(ts.nsec));
+        }
+    }
+};
 
 const Result = struct {
     ns_per_op: f64,
@@ -35,7 +60,7 @@ fn bench(comptime func: fn () void) Result {
     var i: usize = 0;
     while (i < WARMUP) : (i += 1) func();
 
-    var timer = std.time.Timer.start() catch unreachable;
+    var timer = Timer.begin();
     i = 0;
     while (i < ITERS) : (i += 1) func();
     const elapsed_ns = timer.read();

@@ -10528,7 +10528,7 @@ pub const Client = struct {
         dbg("io: client done - phase={any} streams_done={}/{}\n", .{ self.conn.phase, self.streams_done, self.active_urls.len });
     }
 
-    fn sendClientHello(self: *Client, server: compat.Address) !void {
+    pub fn sendClientHello(self: *Client, server: compat.Address) !void {
         // Retransmit: resend the already-built packet without touching the
         // TLS transcript. buildClientHelloMsg updates the transcript hash;
         // calling it again would corrupt the handshake keys.

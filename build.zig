@@ -175,6 +175,7 @@ pub fn build(b: *std.Build) void {
         "examples/echo_server.zig",
         "examples/parse_packet.zig",
         "examples/session_resumption.zig",
+        "examples/raw_app_loopback.zig",
     };
     for (example_files) |src| {
         const base = std.fs.path.stem(src);

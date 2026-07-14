@@ -14,6 +14,7 @@
 //!   zig build bench -Ddebug    (Debug, shows absolute overhead)
 
 const std = @import("std");
+const builtin = @import("builtin");
 const crypto = std.crypto;
 const Aes128 = crypto.core.aes.Aes128;
 const Aes128Gcm = crypto.aead.aes_gcm.Aes128Gcm;
@@ -22,6 +23,30 @@ const Aes128Gcm = crypto.aead.aes_gcm.Aes128Gcm;
 
 const WARMUP = 50_000;
 const ITERS = 500_000;
+
+const Timer = struct {
+    start: i128,
+
+    fn begin() Timer {
+        var ts: std.posix.timespec = undefined;
+        _ = std.posix.system.clock_gettime(.MONOTONIC, &ts);
+        return .{ .start = tsToNano(ts) };
+    }
+
+    fn read(timer: Timer) i128 {
+        var ts: std.posix.timespec = undefined;
+        _ = std.posix.system.clock_gettime(.MONOTONIC, &ts);
+        return tsToNano(ts) - timer.start;
+    }
+
+    fn tsToNano(ts: std.posix.timespec) i128 {
+        if (comptime builtin.os.tag == .linux) {
+            return @as(i128, @intCast(ts.tv_sec)) * std.time.ns_per_s + @as(i128, @intCast(ts.tv_nsec));
+        } else {
+            return @as(i128, @intCast(ts.sec)) * std.time.ns_per_s + @as(i128, @intCast(ts.nsec));
+        }
+    }
+};
 
 const Result = struct {
     ns_per_op: f64,
@@ -42,7 +67,7 @@ fn bench(comptime func: fn () void, packet_bytes: usize) Result {
     while (i < WARMUP) : (i += 1) func();
 
     // Timed run
-    var timer = std.time.Timer.start() catch unreachable;
+    var timer = Timer.begin();
     i = 0;
     while (i < ITERS) : (i += 1) func();
     const elapsed_ns = timer.read();

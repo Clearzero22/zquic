@@ -7,6 +7,7 @@
 //!   - RFC 9114  HTTP/3
 //!   - RFC 9204  QPACK: Header Compression for HTTP/3
 
+pub const compat = @import("compat.zig");
 pub const varint = @import("varint.zig");
 pub const types = @import("types.zig");
 pub const packet = struct {
